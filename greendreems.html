@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>greendreems</title>
+<meta name="claude:search" content="Gullar mavzusidagi yashil sayt: o‘quvchilar kartochkalari ism, familiya, gul nomi va rasm bilan. Parol bilan kiriladigan admin panelda o‘quvchilarni qo‘shish, tahrirlash va o‘chirish mumkin. Maktab sinfi galereyasi.">
+<style>
+:root{--bg:#f3f8f1;--card:#fff;--text:#1d2b1f;--muted:#5d6f5f;--accent:#2f8f46;--line:#d6e6d4;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121a13;--card:#1b261c;--text:#e6f0e5;--muted:#9db39f;--accent:#5cc775;--line:#2c3c2e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121a13;--card:#1b261c;--text:#e6f0e5;--muted:#9db39f;--accent:#5cc775;--line:#2c3c2e;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;padding:1rem 1.25rem;border-bottom:1px solid var(--line)}
+h1{margin:0;color:var(--accent);font-size:1.6rem}
+main{max-width:1000px;margin:auto;padding:1.25rem}
+button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:.55rem 1rem;font:inherit;cursor:pointer}
+button.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.card img,.ph{width:100%;aspect-ratio:1;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:3rem;background:var(--line)}
+.card div.b{padding:.75rem}
+.pics{display:grid;grid-template-columns:1fr 1fr;gap:2px}
+label.f{display:grid;gap:.25rem;color:var(--muted);font-size:.9rem}
+.name{font-weight:600}.flower{color:var(--muted)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1rem;margin-bottom:1rem;display:grid;gap:.6rem}
+input{padding:.55rem;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font:inherit;max-width:100%}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+.msg{color:var(--muted)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><h1>🌿 greendreems</h1><button class="ghost" id="adminBtn">Admin panel</button></header>
+<main>
+<section id="login" class="box" hidden>
+  <b>Admin paneliga kirish</b>
+  <div class="row"><input id="pw" type="password" placeholder="Parol"><button id="enter">Kirish</button></div>
+  <span id="pwErr" class="msg"></span>
+</section>
+<section id="admin" hidden>
+  <div class="box">
+    <b id="formTitle">Yangi o‘quvchi qo‘shish</b>
+    <input id="fName" placeholder="Ism">
+    <input id="lName" placeholder="Familiya">
+    <input id="flower" placeholder="Gul nomi">
+    <label class="f">O‘quvchi rasmi<input id="photo" type="file" accept="image/*"></label>
+    <label class="f">Gul rasmi<input id="fPhoto" type="file" accept="image/*"></label>
+    <div class="row"><button id="save">Saqlash</button><button class="ghost" id="cancel">Bekor qilish</button><button class="ghost" id="logout">Chiqish</button></div>
+    <span id="status" class="msg"></span>
+  </div>
+</section>
+<p id="info" class="msg">Yuklanmoqda…</p>
+<div id="grid" class="grid"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const key=s=>((s.firstName||'').trim()+'|'+(s.lastName||'').trim()).toLowerCase();
+let db=null,assets=null,isAdmin=false,editId=null,students=[];
+$('adminBtn').onclick=()=>{ if(!isAdmin) $('login').hidden=!$('login').hidden; };
+$('enter').onclick=()=>{
+  if($('pw').value==='201474'){isAdmin=true;$('login').hidden=true;$('admin').hidden=false;$('pw').value='';render();}
+  else $('pwErr').textContent='Parol noto‘g‘ri';
+};
+$('logout').onclick=()=>{isAdmin=false;$('admin').hidden=true;resetForm();render();};
+$('cancel').onclick=resetForm;
+function resetForm(){editId=null;['fName','lName','flower','photo','fPhoto'].forEach(i=>$(i).value='');$('formTitle').textContent='Yangi o‘quvchi qo‘shish';$('status').textContent='';}
+function render(){
+  const g=$('grid');g.textContent='';
+  $('info').textContent=students.length?'':'Hozircha o‘quvchilar yo‘q.';
+  students.forEach(s=>{
+    const c=document.createElement('div');c.className='card';
+    const pics=document.createElement('div');pics.className='pics';
+    [[s.photoId,'🙂'],[s.flowerPhotoId,'🌸']].forEach(([pid,em])=>{
+      if(pid){const im=document.createElement('img');im.src='/_blob/'+pid;im.alt='';pics.append(im);}
+      else{const p=document.createElement('div');p.className='ph';p.textContent=em;pics.append(p);}
+    });
+    c.append(pics);
+    const b=document.createElement('div');b.className='b';
+    const n=document.createElement('div');n.className='name';n.textContent=(s.firstName||'')+' '+(s.lastName||'');
+    const f=document.createElement('div');f.className='flower';f.textContent='🌼 '+(s.flower||'');
+    b.append(n,f);
+    if(isAdmin){
+      const r=document.createElement('div');r.className='row';r.style.marginTop='.5rem';
+      const e=document.createElement('button');e.className='ghost';e.textContent='Tahrirlash';
+      e.onclick=()=>{editId=s.id;$('fName').value=s.firstName||'';$('lName').value=s.lastName||'';$('flower').value=s.flower||'';$('formTitle').textContent='O‘quvchini tahrirlash';scrollTo(0,0);};
+      const d=document.createElement('button');d.textContent='🗑 O‘chirish';d.style.background='#c0392b';
+      d.onclick=async()=>{ if(d.dataset.c){try{for(const i of s.ids) await db.doc('students/'+i).delete();}catch(err){$('status').textContent='O‘chirib bo‘lmadi';}} else {d.dataset.c=1;d.textContent='Yana bosing – o‘chiriladi';setTimeout(()=>{delete d.dataset.c;d.textContent='🗑 O‘chirish';},4000);} };
+      r.append(e,d);b.append(r);
+    }
+    c.append(b);g.append(c);
+  });
+}
+$('save').onclick=async()=>{
+  if(!db){$('status').textContent='Ma’lumotlar bazasi mavjud emas';return;}
+  const fn=$('fName').value.trim(),ln=$('lName').value.trim(),fl=$('flower').value.trim();
+  if(!fn||!ln){$('status').textContent='Ism va familiyani kiriting';return;}
+  if($('save').disabled) return;
+  $('save').disabled=true;
+  $('status').textContent='Saqlanmoqda…';
+  try{
+    const old=students.find(s=>s.id===editId)||students.find(s=>key(s)===key({firstName:fn,lastName:ln}))||{};
+    let photoId=old.photoId||null;
+    const file=$('photo').files[0];
+    if(file){ if(!assets) throw 0; photoId=(await assets.upload(file)).id; }
+    let flowerPhotoId=old.flowerPhotoId||null;
+    const ff=$('fPhoto').files[0];
+    if(ff){ if(!assets) throw 0; flowerPhotoId=(await assets.upload(ff)).id; }
+    const id=old.id||('s'+Date.now());
+    await db.doc('students/'+id).set({firstName:fn,lastName:ln,flower:fl,photoId,flowerPhotoId,created:old.created||Date.now()});
+    for(const i of (old.ids||[])) if(i!==id) await db.doc('students/'+i).delete();
+    resetForm();$('status').textContent='Saqlandi ✓';
+  }catch(e){$('status').textContent='Saqlab bo‘lmadi (faqat sayt egasi o‘zgartira oladi)';}
+  $('save').disabled=false;
+};
+(async()=>{
+  const t=setTimeout(()=>{$('info').textContent='Ma’lumotlarni yuklab bo‘lmadi.';},10000);
+  try{ assets=await claude.use('assets'); }catch(e){}
+  db=await claude.use('db');
+  if(!db){clearTimeout(t);$('info').textContent='Ma’lumotlarni ko‘rish uchun tizimga kiring.';return;}
+  db.collection('students').onSnapshot(snap=>{
+    clearTimeout(t);
+    const all=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.created||0)-(b.created||0));
+    const m=new Map();
+    all.forEach(s=>{const k=key(s),p=m.get(k);
+      if(p) m.set(k,{...p,...s,photoId:s.photoId||p.photoId,flowerPhotoId:s.flowerPhotoId||p.flowerPhotoId,flower:s.flower||p.flower,created:p.created,ids:[...p.ids,s.id]});
+      else m.set(k,{...s,ids:[s.id]});});
+    students=[...m.values()];
+    render();
+  },()=>{clearTimeout(t);$('info').textContent='Ma’lumotlarni yuklab bo‘lmadi.';});
+})();
+</script>
+</body>
+</html>
